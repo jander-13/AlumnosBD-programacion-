@@ -12,148 +12,267 @@ public class AlumnoBD {
 
 
     public static void main(String[] args) {
-            if (probarConexion()) {
-                System.out.println("Funciona");
-            } else {
-                System.out.println("NO funciona");
-            }
+        if (probarConexion()) {
+            System.out.println("Funciona");
+        } else {
+            System.out.println("NO Funciona");
+        }
 
-            Alumno alumno = new Alumno("Martin", "Morales", LocalDate.of(2005, 11, 23), "DAM");
-            if (insertarAlumno(alumno)) {
-                System.out.println("Alumno añadido con exito.");
-            } else {
-                System.out.println("No se ha podido añadir el alumno.");
-            }
+        if (insertarAlumno("Javi", "Toledo", java.time.LocalDate.of(1982, 12, 25), "1º")) {
+            System.out.println("Alumno insertado correctamente");
+        } else {
+            System.out.println("Error al insertar el alumno");
+        }
+        /*
+        if (eliminarAlumno(1)) {
+            System.out.println("Alumno eliminado correctamente");
+        } else {
+            System.out.println("Error al eliminar al alumno");
+        }
 
-            List<Alumno> todosAlumnos = ListarAlumnos();
-            System.out.println("Todos los alumnos de la base de datos:");
-            for (Alumno a : todosAlumnos) {
-                System.out.println(a);
-            }
+        int filasActualizadas = modificarAlumno("1º", "2º");
+        System.out.println("Se han actualizado " + filasActualizadas + " filas");
+        */
 
-            List<Alumno> alumnosPrimero = ListarAlumnos("DAM");
-            System.out.println("\n\nTodos los alumnos de DAM:");
-            for (Alumno a : alumnosPrimero) {
-                System.out.println(a);
-            }
+        List<Alumno> todosAlumnos = listarAlumnos();
+        System.out.println("Todos los alumnos de la base de datos");
+        for (Alumno a : todosAlumnos) {
+            System.out.println(a);
+        }
+
+
+        List<Alumno> alumnosPrimero = listarAlumnos("1º");
+        System.out.println("\n\nTodos los alumnos de primero");
+        for (Alumno a : alumnosPrimero) {
+            System.out.println(a);
+        }
+
+        System.out.println("\n\nBúsqueda de un Alumno en concreto");
+        Alumno a1 = buscarAlumno("Javi", "Toledo");
+        if (a1 != null) {
+            System.out.println(a1);
+        } else {
+            System.out.println("No se ha encontrado");
+        }
+
+        System.out.println("\n\nBúsqueda de un Alumno por id");
+        Alumno a2 = buscarAlumno(3);
+        if (a2 != null) {
+            System.out.println(a2);
+        } else {
+            System.out.println("No se ha encontrado");
+        }
+
+
     }
+
 
     public static boolean probarConexion() {
         return GestorConexion.probarConexion();
     }
 
-    /* Metodo para insertar un Alumno en la base de datos  */
-    public static boolean insertarAlumno(Alumno alumno) {
-        String sql = "INSERT INTO Alumno (nombre, apellido, fecha_nac, curso) VALUES (?, ?, ?, ?)";
 
-        try (Connection conn  = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)){
+    /* Método para insertar un Alumno en la base de datos */
+    public static boolean insertarAlumno(String n, String a, LocalDate f, String c) {
 
-            // Sustituimos los valores que le pasaremos a la base de datos por los parametros que tiene nuestro metodo
-            pstmt.setString(1, alumno.getNombre());
-            pstmt.setString(2, alumno.getApellido());
-            pstmt.setDate(3, Date.valueOf(alumno.getFecha_Nac()));
-            pstmt.setString(4, alumno.getCurso());
+        String sql = "INSERT INTO alumno (nombre, apellidos, fecha_nac, curso) VALUES (?, ?, ?, ?)";
 
-            // Ejecutamos la insercion
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            // Sustituimos los valores que le pasaremos a la base de datos por los parámetros que tiene nuesro método
+            pstmt.setString(1, n);
+            pstmt.setString(2, a);
+            pstmt.setDate(3, java.sql.Date.valueOf(f));
+            pstmt.setString(4, c);
+
+
+            // Ejecutamos la inserción
             int filasActualizadas = pstmt.executeUpdate();
 
             if (filasActualizadas > 0) {
                 return true;
             }
 
-        } catch (SQLException e){
+
+        } catch (SQLException e) {
             System.out.println("Error en la base de datos");
         }
         return false;
-
     }
 
-    /* Metodo para eliminar un Alumno en la base de datos*/
-    public static boolean eliminarAlumnos (int idAlumno) {
+    /* Método para eliminar un Alumno en la base de datos */
+    public static boolean eliminarAlumno(int id) {
+
         String sql = "DELETE FROM alumno WHERE id = ?";
 
-        try (Connection conn  = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)){
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            // Sustituimos los valores que le pasaremos a la base de datos por los parametros que tiene nuestro metodo
-            pstmt.setString(1, String.valueOf(idAlumno));
+            // Sustituimos los valores que le pasaremos a la base de datos por los parámetros que tiene nuesro método
+            pstmt.setInt(1, id);
 
-
-            // Ejecutamos la eliminacion
+            // Ejecutamos la inserción
             int filasActualizadas = pstmt.executeUpdate();
 
             if (filasActualizadas > 0) {
                 return true;
             }
 
-        } catch (SQLException e){
+
+        } catch (SQLException e) {
             System.out.println("Error en la base de datos");
         }
         return false;
     }
 
-    /* Metodo para modificar los Alumnos en la base de datos */
-    public static int modificarAlumnos (String cursoOriginal, String cursoNuevo) {
-        String sql = "UPDATE Alumno SET curso = ? WHERE curso = ?";
 
-        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)){
+    /* Método que modifica los alumnos en la base de datos */
+    public static int modificarAlumno(String cursoNuevo, String cursoOriginal) {
+
+        String sql = "UPDATE alumno SET curso = ? WHERE curso = ?";
+
+
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, cursoOriginal);
+
             pstmt.setString(2, cursoNuevo);
 
-            // Ejecutamos la modificacion
+
+            // Ejecutamos la inserción
             int filasActualizadas = pstmt.executeUpdate();
 
             if (filasActualizadas > 0) {
                 return filasActualizadas;
             }
 
-        } catch (SQLException e){
+        } catch (SQLException e) {
             System.out.println("Error en la base de datos");
         }
         return 0;
     }
 
-    public static List<Alumno> ListarAlumnos(String curso) { {
-        List<String> listaAlumnos = new ArrayList<>();
+    public static List<Alumno> listarAlumnos() {
+        List<Alumno> lista = new ArrayList<>();
 
-        String sql = "SELECT * FROM Alumno WHERE curso = ?";
-
-
+        String sql = "SELECT * FROM alumno";
 
         try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql); ResultSet rs = pstmt.executeQuery()) {
 
-            pstmt.setString(1, curso);
-
-            try (ResultSet rs = ) {}
-
-            // Recorremos el ResultSet que hemos obtenido de la base de datos
-            while (rs.next()){
+            // Recorremos el ResultSet que hemos obtenido de la  base de datos
+            while (rs.next()) {
                 int id = rs.getInt("id");
                 String nombre = rs.getString("nombre");
-                String apellido = rs.getString("apellido");
-                LocalDate fecha_nac = rs.getDate("fecha_nac").toLocalDate();
+                String apellido = rs.getString("apellidos");
+                LocalDate fechaNac = rs.getDate("fecha_nac").toLocalDate();
+                String curso = rs.getString("curso");
 
-                Alumno alu = new Alumno(id, nombre, apellido, fecha_nac, curso);
+                // Instancio un objeto de la clase Alumno
+                Alumno alu = new Alumno(id, nombre, apellido, fechaNac, curso);
 
-                listaAlumnos.add(alu.toString());
+                // Añado el objeto recién instanciado a la lista de alumnos
+                lista.add(alu);
             }
-
         } catch (SQLException e) {
-            System.out.println("Error al recuperar la lista de alumnos" + e.getMessage());
-
+            System.out.println("Error en la base de datos");
         }
-        return listaAlumnos;
-    }
 
-    public static Alumno buscarAlumno (String nombre, String apellido){
-        
+        return lista;
     }
 
 
+    public static List<Alumno> listarAlumnos(String curso) {
+        List<Alumno> lista = new ArrayList<>();
+
+        String sql = "SELECT * FROM alumno WHERE curso = ?";
+
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, curso);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+
+                // Recorremos el ResultSet que hemos obtenido de la  base de datos
+                while (rs.next()) {
+                    int id = rs.getInt("id");
+                    String nombre = rs.getString("nombre");
+                    String apellido = rs.getString("apellidos");
+                    LocalDate fechaNac = rs.getDate("fecha_nac").toLocalDate();
+
+                    // Instancio un objeto de la clase Alumno
+                    Alumno alu = new Alumno(id, nombre, apellido, fechaNac, curso);
+
+                    // Añado el objeto recién instanciado a la lista de alumnos
+                    lista.add(alu);
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en la base de datos");
+        }
+
+        return lista;
+    }
 
 
+    public static Alumno buscarAlumno(String n, String a) {
+
+        String sql = "SELECT * FROM alumno WHERE nombre = ? AND apellidos = ?";
+
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, n);
+            pstmt.setString(2, a);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+
+                // Recorremos el ResultSet que hemos obtenido de la  base de datos
+                if (rs.next()) {
+                    int id = rs.getInt("id");
+                    String nombre = rs.getString("nombre");
+                    String apellido = rs.getString("apellidos");
+                    LocalDate fechaNac = rs.getDate("fecha_nac").toLocalDate();
+                    String curso = rs.getString("curso");
+
+                    // Instancio un objeto de la clase Alumno
+                    Alumno alu = new Alumno(id, nombre, apellido, fechaNac, curso);
+                    return alu;
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Error al buscar el alumno");
+        }
+
+        return null;
+    }
 
 
+    public static Alumno buscarAlumno(int i) {
 
+        String sql = "SELECT * FROM alumno WHERE id = ? ";
+
+        try (Connection conn = GestorConexion.obtenerConexion(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, i);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+
+                // Recorremos el ResultSet que hemos obtenido de la  base de datos
+                if (rs.next()) {
+                    int id = rs.getInt("id");
+                    String nombre = rs.getString("nombre");
+                    String apellido = rs.getString("apellidos");
+                    LocalDate fechaNac = rs.getDate("fecha_nac").toLocalDate();
+                    String curso = rs.getString("curso");
+
+                    // Instancio un objeto de la clase Alumno
+                    Alumno alu = new Alumno(id, nombre, apellido, fechaNac, curso);
+                    return alu;
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Error al buscar el alumno");
+        }
+
+        return null;
+    }
 
 }
